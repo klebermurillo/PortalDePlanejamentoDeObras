@@ -118,16 +118,19 @@ export async function criarSimulacao(input: SimulacaoInput): Promise<SimulacaoFu
   return mapSimulacao(created);
 }
 
-export async function atualizarSimulacao(id: number, input: Partial<SimulacaoInput>): Promise<SimulacaoFull | null> {
-  const existing = await queryOne<DbSimulacaoFull>(`${SIMULACOES_SELECT} WHERE s.id = ?`, [id]);
+export async function atualizarSimulacao(id: number, input: Partial<SimulacaoInput>, usuario: string | undefined): Promise<SimulacaoFull | null> {
+  const filtro = usuario === undefined ? "" : " AND usuario = ?";
+  const filtroSelect = usuario === undefined ? "" : " AND s.usuario = ?";
+  const parametros = usuario === undefined ? [id] : [id, usuario];
+  const existing = await queryOne<DbSimulacaoFull>(`${SIMULACOES_SELECT} WHERE s.id = ?${filtroSelect}`, parametros);
   if (!existing) return null;
 
-  await execute(
+  const { affectedRows } = await execute(
     `UPDATE simulacoes
      SET data_simulacao = ?, capex_estimado_sim = ?,
          ano_contratual_sim = ?, ano_real_sim = ?,
          ponto_atencao = ?, contexto = ?
-     WHERE id = ?`,
+     WHERE id = ?${filtro}`,
     [
       input.dataSimulacao ?? existing.data_simulacao,
       input.capexEstimadoSim ?? existing.capex_estimado_sim,
@@ -135,15 +138,18 @@ export async function atualizarSimulacao(id: number, input: Partial<SimulacaoInp
       input.anoRealSim ?? existing.ano_real_sim,
       input.pontoAtencao ?? existing.ponto_atencao,
       input.contexto ?? existing.contexto,
-      id
+      ...parametros
     ]
   );
 
-  const updated = await queryOne<DbSimulacaoFull>(`${SIMULACOES_SELECT} WHERE s.id = ?`, [id]);
+  if (!affectedRows) return null;
+  const updated = await queryOne<DbSimulacaoFull>(`${SIMULACOES_SELECT} WHERE s.id = ?${filtroSelect}`, parametros);
   return updated ? mapSimulacao(updated) : null;
 }
 
-export async function excluirSimulacao(id: number): Promise<boolean> {
-  const { affectedRows } = await execute("DELETE FROM simulacoes WHERE id = ?", [id]);
+export async function excluirSimulacao(id: number, usuario: string | undefined): Promise<boolean> {
+  const filtro = usuario === undefined ? "" : " AND usuario = ?";
+  const parametros = usuario === undefined ? [id] : [id, usuario];
+  const { affectedRows } = await execute(`DELETE FROM simulacoes WHERE id = ?${filtro}`, parametros);
   return affectedRows > 0;
 }

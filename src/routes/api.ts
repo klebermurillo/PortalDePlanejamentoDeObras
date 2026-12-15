@@ -591,7 +591,7 @@ apiRouter.put("/simulacoes/:id", async (req: Request, res: Response) => {
     if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "ID invalido." });
 
     const body = simulacaoSchema.partial().parse(req.body ?? {});
-    const updated = await atualizarSimulacao(id, { ...body, usuario: auth.usuario });
+    const updated = await atualizarSimulacao(id, body, auth.perfil === "adm" ? undefined : auth.usuario);
     if (!updated) return res.status(404).json({ error: "Simulacao nao encontrada." });
     return res.status(200).json(updated);
   } catch (error) {
@@ -601,9 +601,10 @@ apiRouter.put("/simulacoes/:id", async (req: Request, res: Response) => {
 });
 
 apiRouter.delete("/simulacoes/:id", async (req: Request, res: Response) => {
+  const auth = getAuthContext(req);
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: "ID invalido." });
-  const deleted = await excluirSimulacao(id);
+  const deleted = await excluirSimulacao(id, auth.perfil === "adm" ? undefined : auth.usuario);
   if (!deleted) return res.status(404).json({ error: "Simulacao nao encontrada." });
   return res.status(204).send();
 });
