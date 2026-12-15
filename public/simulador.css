@@ -1,4 +1,4 @@
-/* ── Variáveis de tema escuro para o simulador ─────────────────────────────── */
+/* ── Variáveis de tema para o simulador ────────────────────────────────────── */
 :root {
   --sim-bg:        #071529;
   --sim-surface:   #0c1f3a;
@@ -10,15 +10,55 @@
   --sim-orange:    #f97316;
   --sim-ok:        #10b981;
   --sim-danger:    #ef4444;
+  --sim-licitacao: #fbbf24;
+  --sim-chart-contract: #60a5fa;
+  --sim-chart-contract-sim: #38bdf8;
+  --sim-chart-real: #f97316;
+  --sim-chart-real-sim: #facc15;
+  --sim-chart-real-sim-label: #facc15;
+  --sim-page-bg:   linear-gradient(180deg, #0b3a62 0%, #0a2f53 32%, #082947 100%);
 }
 
-[data-theme="light"] {
+:root[data-theme="light"] {
   --sim-bg:       #f0f4f8;
   --sim-surface:  #ffffff;
   --sim-surface2: #f5f8fc;
   --sim-border:   #d0dce8;
   --sim-ink:      #1a2d45;
-  --sim-muted:    #5a7a9a;
+  --sim-muted:    #4f647c;
+  --sim-accent:   #075eaa;
+  --sim-orange:   #a84300;
+  --sim-ok:       #007451;
+  --sim-danger:   #ba2929;
+  --sim-licitacao: #805500;
+  --sim-chart-contract: #285bd6;
+  --sim-chart-contract-sim: #0877a6;
+  --sim-chart-real: #c94c0c;
+  --sim-chart-real-sim: #e8ad16;
+  --sim-chart-real-sim-label: #855800;
+  --sim-page-bg:  linear-gradient(180deg, #f0f4f8, #e9f1f8);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --sim-bg:       #f0f4f8;
+    --sim-surface:  #ffffff;
+    --sim-surface2: #f5f8fc;
+    --sim-border:   #d0dce8;
+    --sim-ink:      #1a2d45;
+    --sim-muted:    #4f647c;
+    --sim-accent:   #075eaa;
+    --sim-orange:   #a84300;
+    --sim-ok:       #007451;
+    --sim-danger:   #ba2929;
+    --sim-licitacao: #805500;
+    --sim-chart-contract: #285bd6;
+    --sim-chart-contract-sim: #0877a6;
+    --sim-chart-real: #c94c0c;
+    --sim-chart-real-sim: #e8ad16;
+    --sim-chart-real-sim-label: #855800;
+    --sim-page-bg:  linear-gradient(180deg, #f0f4f8, #e9f1f8);
+  }
 }
 
 /* ── Reset de layout quando em modo simulador ──────────────────────────────── */
@@ -26,7 +66,7 @@ body {
   background:
     radial-gradient(circle at 8% 15%, rgba(41, 157, 255, 0.16), transparent 26%),
     radial-gradient(circle at 82% 18%, rgba(31, 116, 214, 0.14), transparent 28%),
-    linear-gradient(180deg, #0b3a62 0%, #0a2f53 32%, #082947 100%) !important;
+    var(--sim-page-bg) !important;
   color: var(--sim-ink) !important;
   margin: 0;
   min-height: 100vh;
@@ -57,6 +97,7 @@ html {
   border: 1px solid color-mix(in srgb, var(--sim-border) 88%, #9dc8ff 12%);
   border-radius: 12px;
   overflow: hidden;
+  color: #e8eef4;
   background:
     linear-gradient(145deg, rgba(6, 34, 67, 0.92), rgba(8, 53, 95, 0.88)),
     linear-gradient(120deg, transparent 20%, rgba(58, 163, 255, 0.12) 40%, transparent 60%);
@@ -540,12 +581,12 @@ html {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #cde1f4;
+  color: var(--sim-ink);
   font-size: 0.78rem;
 }
 
 .sim-guide-step strong {
-  color: #86c7ff;
+  color: var(--sim-accent);
 }
 
 .sim-workspace-controls {
@@ -657,7 +698,7 @@ html {
 
 .sim-curva-tab-active {
   background: color-mix(in srgb, var(--sim-accent) 26%, transparent);
-  color: #dff1ff;
+  color: var(--sim-ink);
 }
 
 .sim-curva-tab[aria-selected="true"] {
@@ -688,9 +729,15 @@ html {
   gap: 6px;
   padding: 3px 8px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--sim-surface2) 64%, transparent);
-  border: 1px solid color-mix(in srgb, var(--sim-border) 70%, #9ac7f8 30%);
+  background: color-mix(in srgb, var(--legend-color) 8%, var(--sim-surface));
+  border: 1px solid color-mix(in srgb, var(--legend-color) 30%, var(--sim-border));
+  color: var(--sim-ink);
 }
+
+.sim-curve-legend span:nth-child(1) { --legend-color: var(--sim-chart-contract); }
+.sim-curve-legend span:nth-child(2) { --legend-color: var(--sim-chart-contract-sim); }
+.sim-curve-legend span:nth-child(3) { --legend-color: var(--sim-chart-real); }
+.sim-curve-legend span:nth-child(4) { --legend-color: var(--sim-chart-real-sim); }
 
 .sim-legend-dot {
   width: 10px;
@@ -699,10 +746,10 @@ html {
   display: inline-block;
 }
 
-.sim-legend-contract { background: #60a5fa; }
-.sim-legend-contract-sim { background: #38bdf8; }
-.sim-legend-real { background: #f97316; }
-.sim-legend-real-sim { background: #facc15; }
+.sim-legend-contract { background: var(--sim-chart-contract); }
+.sim-legend-contract-sim { background: var(--sim-chart-contract-sim); }
+.sim-legend-real { background: var(--sim-chart-real); }
+.sim-legend-real-sim { background: var(--sim-chart-real-sim); }
 
 .sim-inline-actions,
 .sim-section-header {
@@ -734,8 +781,7 @@ html {
   display: block;
   border-radius: 8px;
   border: 1px solid color-mix(in srgb, var(--sim-border) 72%, #83b7ed 28%);
-  background:
-    linear-gradient(180deg, rgba(7, 30, 54, 0.74), rgba(8, 34, 60, 0.54));
+  background: var(--sim-surface);
 }
 
 .sim-curva-card svg[hidden] {
@@ -744,7 +790,7 @@ html {
 
 .sim-curva-card svg .sim-chart-grid-y,
 .sim-curva-card svg .sim-chart-grid-x {
-  stroke: rgba(145, 176, 206, 0.24);
+  stroke: color-mix(in srgb, var(--sim-muted) 24%, transparent);
   stroke-width: 1;
 }
 
@@ -759,7 +805,7 @@ html {
 }
 
 .sim-curva-card svg .sim-chart-point {
-  stroke: rgba(6, 20, 40, 0.92);
+  stroke: var(--sim-surface);
   stroke-width: 1.1;
 }
 
@@ -884,7 +930,7 @@ html {
 
 .sim-status-em-execução  { background: color-mix(in srgb, var(--sim-ok) 18%, var(--sim-bg));     color: var(--sim-ok); }
 .sim-status-planejado     { background: color-mix(in srgb, var(--sim-accent) 18%, var(--sim-bg)); color: var(--sim-accent); }
-.sim-status-licitação     { background: color-mix(in srgb, #fbbf24 18%, var(--sim-bg));           color: #fbbf24; }
+.sim-status-licitação     { background: color-mix(in srgb, var(--sim-licitacao) 18%, var(--sim-bg)); color: var(--sim-licitacao); }
 
 /* ── Seção de simulações salvas ────────────────────────────────────────────── */
 .sim-saved-section {

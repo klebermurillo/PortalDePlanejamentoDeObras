@@ -24,6 +24,10 @@ function fmtMi(v) {
   return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(v / 1000000)} mi`;
 }
 
+function fmtMiGrafico(v) {
+  return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: Math.abs(v) < 0.01 ? 8 : 2 }).format(v)} mi`;
+}
+
 function fmtPercent(v) {
   if (!Number.isFinite(v)) return "—";
   return `${new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 }).format(v)}%`;
@@ -413,15 +417,13 @@ function calcularAderencia(anos, serieReal, serieContrato, anoReferencia) {
   return clamp((real / contrato) * 100, 0, 100);
 }
 
-function buildCurvePath(points, width, height, padding) {
+function buildCurvePath(points, width, height, padding, maxY) {
   const chartW = width - padding.left - padding.right;
   const chartH = height - padding.top - padding.bottom;
 
   const xValues = points.map((point) => point.x);
-  const yValues = points.map((point) => point.y);
   const minX = Math.min(...xValues);
   const maxX = Math.max(...xValues);
-  const maxY = Math.max(...yValues, 1);
 
   const toX = (value) => {
     const ratio = maxX === minX ? 0.5 : (value - minX) / (maxX - minX);
@@ -442,7 +444,7 @@ function getNiceAxisMax(value) {
   const exponent = Math.floor(Math.log10(value));
   const magnitude = 10 ** exponent;
   const normalized = value / magnitude;
-  const steps = [1, 1.25, 1.5, 2, 2.5, 5, 10];
+  const steps = [1, 1.25, 1.5, 2, 2.5, 5, 6, 7.5, 10];
   const step = steps.find((candidate) => candidate >= normalized) ?? 10;
 
   return step * magnitude;
@@ -451,7 +453,7 @@ function getNiceAxisMax(value) {
 function getSmartLabelIndexes(values) {
   if (!Array.isArray(values) || values.length === 0) return [];
 
-  const indexes = new Set([0, values.length - 1]);
+  const indexes = new Set([0]);
   for (let index = 1; index < values.length; index += 1) {
     const current = values[index];
     const previous = values[index - 1];
@@ -461,7 +463,8 @@ function getSmartLabelIndexes(values) {
 
     const delta = Math.abs(current - previous);
     const relativeJump = previous === 0 ? 1 : delta / Math.max(previous, 1);
-    if (delta >= 8 || relativeJump >= 0.2 || (previous === 0 && current > 0)) {
+    const estabilizou = index < values.length - 1 && delta > 0.000001 && Math.abs(values[index + 1] - current) < 0.000001;
+    if (delta >= 8 || relativeJump >= 0.2 || estabilizou || (index === values.length - 1 && delta > 0.000001)) {
       indexes.add(index);
     }
   }
@@ -483,7 +486,7 @@ function renderCurvaSvg(svgId, anos, series, yLegend, options = {}) {
   }
 
   const allValues = series.flatMap((item) => item.values);
-  const valueMax = Math.max(...allValues, 1);
+  const valueMax = Math.max(...allValues, 0);
   const maxY = Number.isFinite(options.maxY) && options.maxY > 0
     ? options.maxY
     : getNiceAxisMax(valueMax * 1.08);
@@ -517,7 +520,7 @@ function renderCurvaSvg(svgId, anos, series, yLegend, options = {}) {
 
   const paths = series.map((serie) => {
     const points = anos.map((ano, index) => ({ x: ano, y: serie.values[index] }));
-    return `<path class="sim-chart-line" d="${buildCurvePath(points, width, height, padding)}" stroke="${serie.color}" stroke-width="3" ${serie.dash ? `stroke-dasharray="${serie.dash}"` : ""} />`;
+    return `<path class="sim-chart-line" d="${buildCurvePath(points, width, height, padding, maxY)}" stroke="${serie.color}" stroke-width="3" ${serie.dash ? `stroke-dasharray="${serie.dash}"` : ""} />`;
   }).join("");
 
   const pointLabels = options.showPointLabels
@@ -530,15 +533,15 @@ function renderCurvaSvg(svgId, anos, series, yLegend, options = {}) {
           const ano = anos[index];
           const value = serie.values[index];
           if (!Number.isFinite(value)) return "";
-          if (value <= 0 && index !== 0) return "";
+          if (value <= 0 && (index !== 0 || serieIndex !== 0)) return "";
 
           const ratioX = anos.length <= 1 ? 0 : index / (anos.length - 1);
           const x = padding.left + (ratioX * chartW);
           const y = height - padding.bottom - ((value / maxY) * chartH);
-          const prefersAbove = serieIndex % 2 === 0;
+          const labelX = clamp(x, padding.left, width - padding.right - 20);
           const labelY = y < padding.top + 16
-            ? y + 14
-            : y + (prefersAbove ? -10 : 14);
+            ? y + 14 + (serieIndex * 11)
+            : clamp(y + [-10, 14, -21, 25][serieIndex], padding.top + 10, height - padding.bottom - 4);
           const labelText = options.pointLabelFormatter
             ? options.pointLabelFormatter(value, ano, serie)
             : `${value.toFixed(0)}%`;
@@ -546,7 +549,7 @@ function renderCurvaSvg(svgId, anos, series, yLegend, options = {}) {
           return `
             <g>
               <circle class="sim-chart-point" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="3" fill="${serie.color}" />
-              <text class="sim-chart-label" x="${x.toFixed(2)}" y="${labelY.toFixed(2)}" fill="${serie.color}" text-anchor="middle">${labelText}</text>
+              <text class="sim-chart-label" x="${labelX.toFixed(2)}" y="${labelY.toFixed(2)}" fill="${serie.labelColor ?? serie.color}" text-anchor="middle">${labelText}</text>
             </g>
           `;
         }).join("");
@@ -761,20 +764,22 @@ function aplicarCenarioSimulacao() {
   const realSim = cumulativeSeries(anos, realSimMap);
 
   const capexSeries = [
-    { label: "BL Contratual", color: "#60a5fa", values: scaleSeries(contractCurrent, 1000000) },
-    { label: "BL Contratual Sim", color: "#38bdf8", values: scaleSeries(contractSim, 1000000), dash: "8 6" },
-    { label: "Real/Tend", color: "#f97316", values: scaleSeries(realCurrent, 1000000) },
-    { label: "Real/Tend Sim", color: "#facc15", values: scaleSeries(realSim, 1000000), dash: "10 6" }
+    { label: "BL Contratual", color: "var(--sim-chart-contract)", values: scaleSeries(contractCurrent, 1000000) },
+    { label: "BL Contratual Sim", color: "var(--sim-chart-contract-sim)", values: scaleSeries(contractSim, 1000000), dash: "8 6" },
+    { label: "Real/Tend", color: "var(--sim-chart-real)", values: scaleSeries(realCurrent, 1000000) },
+    { label: "Real/Tend Sim", color: "var(--sim-chart-real-sim)", labelColor: "var(--sim-chart-real-sim-label)", values: scaleSeries(realSim, 1000000), dash: "10 6" }
   ];
 
   const percentualSeries = [
-    { label: "BL Contratual", color: "#60a5fa", values: contractCurrent.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0) },
-    { label: "BL Contratual Sim", color: "#38bdf8", values: contractSim.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0), dash: "8 6" },
-    { label: "Real/Tend", color: "#f97316", values: realCurrent.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0) },
-    { label: "Real/Tend Sim", color: "#facc15", values: realSim.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0), dash: "10 6" }
+    { label: "BL Contratual", color: "var(--sim-chart-contract)", values: contractCurrent.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0) },
+    { label: "BL Contratual Sim", color: "var(--sim-chart-contract-sim)", values: contractSim.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0), dash: "8 6" },
+    { label: "Real/Tend", color: "var(--sim-chart-real)", values: realCurrent.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0) },
+    { label: "Real/Tend Sim", color: "var(--sim-chart-real-sim)", labelColor: "var(--sim-chart-real-sim-label)", values: realSim.map((v) => capexTotal > 0 ? (v / capexTotal) * 100 : 0), dash: "10 6" }
   ];
 
-  renderCurvaSvg("sim-curva-capex", anos, capexSeries, (v) => `${v.toFixed(1)} mi`, {
+  renderCurvaSvg("sim-curva-capex", anos, capexSeries, fmtMiGrafico, {
+    showPointLabels: true,
+    pointLabelFormatter: fmtMiGrafico,
     tickCount: 5,
     xLabelStep: 2
   });
