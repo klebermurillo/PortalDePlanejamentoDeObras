@@ -40,10 +40,13 @@ function corrigirTextoBanco(value) {
   const hasMojibake = /Ã.|Â.|â.|Ê|�/.test(text);
   if (!hasMojibake) return text;
 
+  const bytes = Array.from(text, (char) => char.codePointAt(0));
+  if (bytes.some((byte) => byte > 255)) return text;
+
   try {
-    const bytes = Uint8Array.from(text, (char) => char.charCodeAt(0));
-    return new TextDecoder("utf-8").decode(bytes);
-  } catch (_error) {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(bytes));
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
     return text;
   }
 }
