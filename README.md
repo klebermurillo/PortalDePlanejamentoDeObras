@@ -69,7 +69,9 @@ Linux/macOS:
 bash ./setup.sh
 ```
 
-Windows PowerShell:
+Windows: baixe o repositório completo, inicie o Docker Desktop e dê duplo clique em `iniciar-sigpo.cmd`. Na primeira execução, aguarde a instalação e informe os dados do administrador na janela aberta. Nas próximas, use o mesmo arquivo para iniciar o sistema.
+
+Como alternativa, execute no PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\setup.ps1
