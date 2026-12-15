@@ -80,7 +80,7 @@ html {
 .sim-figma-copy h1 {
   margin: 0;
   font-size: clamp(1.38rem, 2.1vw, 2rem);
-  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
 .sim-figma-copy p {
