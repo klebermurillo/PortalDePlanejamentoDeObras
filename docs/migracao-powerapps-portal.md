@@ -1,6 +1,6 @@
-# Migracao PowerApps/Power Automate para Portal
+# Migração PowerApps/Power Automate para Portal
 
-Este documento traduz os flows atuais para endpoints e servicos no portal.
+Este documento relaciona os flows anteriores aos endpoints e serviços disponíveis no portal. Ele descreve a migração, não uma integração ativa com SharePoint.
 
 ## Objetivo
 
@@ -15,7 +15,7 @@ Remover dependencia de PowerApps e Power Automate, mantendo as funcoes:
 
 1. Flow `SIM_IMPORTARDADOS` + flow com upload de arquivo:
 - Antes: PowerApps envia arquivo, flow grava no SharePoint, le tabela do Excel e cria itens.
-- Agora: `POST /api/importar-dados` (multipart: `arquivo`, `usuario`) parseia planilha e retorna registros normalizados.
+- Agora: `POST /api/importar-dados` recebe o campo multipart `arquivo` e retorna o total e uma amostra de registros normalizados, sem persistir.
 - O fluxo de importação em massa passou a ser feito diretamente pelo portal via Excel.
 
 2. Flow `Fluxo atualizacao tabela base Simulador`:
@@ -41,23 +41,14 @@ Remover dependencia de PowerApps e Power Automate, mantendo as funcoes:
 5. `GET /api/relatorios/:id`
 6. `POST /api/atualizar-historico`
 
-## Integracao no Front do Portal
+## Uso no portal atual
 
-1. Tela Importacao:
-- Envia arquivo `.xlsx` e nome de usuario para `POST /api/importar-dados`.
-- Exibe resumo (`total`, `amostra`).
+- O simulador envia planilhas para `POST /api/simulador/upload` e armazena os registros operacionais no MySQL. O endpoint `POST /api/importar-dados` apenas retorna o total e uma amostra, sem persistir.
+- As curvas do simulador são geradas no navegador a partir dos projetos e de estimativas. O endpoint de gráficos permanece disponível, mas não é chamado pela interface atual.
+- A API gera PDFs temporários, porém a interface atual não possui ação para solicitá-los.
+- O acesso às rotas protegidas usa sessão; usuários comuns podem alterar apenas suas próprias simulações.
 
-2. Tela Dashboard/Graficos:
-- Chama `POST /api/graficos/capex` (ou outro tipo).
-- Exibe string `imageBase64` em `<img src="..." />`.
+## Pontos para evolução
 
-3. Tela Relatorio:
-- Monta HTML e chama `POST /api/relatorios/gerar`.
-- Faz download pelo `downloadPath` retornado.
-
-## Passos para producao
-
-1. Manter o fluxo de importação em Excel como fonte principal de carga em massa.
-2. Implementar persistencia de `importar-dados` na base local final.
-3. Substituir geracao de grafico placeholder por fonte real (dados da base).
-4. Adicionar autenticacao do usuario no portal e auditoria de chamadas.
+1. Validar as regras de cálculo financeiro e as curvas com as referências de negócio.
+2. Implementar auditoria persistente e integração da interface com relatórios, se necessárias.

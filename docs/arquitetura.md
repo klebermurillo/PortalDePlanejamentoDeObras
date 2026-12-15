@@ -49,10 +49,10 @@ flowchart LR
 
 | Perfil | Permissões principais |
 | --- | --- |
-| `usuario` | Visualizar dados, criar e editar suas simulações e registros |
+| `usuario` | Visualizar projetos e listar e alterar suas próprias simulações e registros |
 | `adm` | Todas as funções de usuário, além de usuários, projetos, diretoria, programas e parâmetros |
 
-As verificações no frontend são apenas experiência de uso. Toda autorização sensível é obrigatoriamente aplicada nas rotas do backend.
+As verificações no frontend são apenas experiência de uso. A API valida a sessão, o perfil e o proprietário nas operações protegidas de simulações e registros.
 
 ## Segurança implementada
 
@@ -84,5 +84,9 @@ Usuário
 - Não há integração ativa com SharePoint ou Microsoft Graph.
 - O relatório é gerado a partir de HTML enviado pelo cliente.
 - Parte dos gráficos usa dados fornecidos pelo frontend e não consulta diretamente o banco.
+- As curvas do simulador são estimadas e os cálculos financeiros, incluindo a outorga mensal, precisam de validação de negócio.
+- As configurações administrativas são salvas, mas não são utilizadas nos cálculos atuais do simulador.
+- A outorga é calculada para a carteira importada, separadamente da Curva S de uma obra.
+- A API gera PDFs, mas o simulador atual não possui botão para solicitá-los.
 - O módulo Tarifador está desativado.
 - O projeto não contém provedor de hospedagem nem pipeline de CI/CD definido.

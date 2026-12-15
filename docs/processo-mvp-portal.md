@@ -30,12 +30,12 @@ O planejamento de obras exige consolidação de projetos, hierarquia organizacio
 
 ## Fluxo Simulador
 
-1. Cadastro manual de registro.
-2. Edicao de registro existente.
-3. Exclusao de registro.
-4. Upload em massa por Excel.
-5. Download de modelo Excel pelo proprio portal.
-6. Geracao de relatorio PDF da lista exibida.
+1. Seleção de um projeto e comparação de cenários de prazo e CAPEX.
+2. Criação, edição e exclusão de simulações vinculadas a projetos.
+3. Download do modelo e upload de registros operacionais por Excel.
+4. Consulta de curvas estimadas, resumo anual e impacto financeiro.
+
+A API oferece geração de PDF, mas a tela atual do simulador não possui essa ação. As limitações dos cálculos e das permissões estão descritas no [manual](manual-do-usuario.md).
 
 ## Fluxo Tarifador (fase inicial)
 

@@ -27,6 +27,7 @@ O backend é uma API Express escrita em TypeScript.
 - `reportService.ts`: geração e expiração de relatórios PDF.
 - `chartService.ts`: geração local de gráfico SVG em base64.
 - `configuracaoService.ts`: parâmetros globais da empresa.
+- `outorgaService.ts`: importação da base mensal da carteira e cálculo de outorga e VPL.
 
 ## Execução
 
@@ -41,6 +42,8 @@ Para desenvolvimento com reinício automático:
 ```bash
 npm run dev
 ```
+
+Após compilar, execute os testes com `node --test tests/*.test.cjs`.
 
 Para criar o primeiro administrador:
 

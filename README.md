@@ -1,6 +1,6 @@
 # 🏗️ SIGPO — Sistema Integrado de Gestão e Planejamento de Obras
 
-Plataforma web de apoio à tomada de decisão em projetos de infraestrutura, integrando planejamento, análise de custos, cronogramas, indicadores de desempenho (EVM/Curva S) e simulação de cenários. Este backend em Node.js/TypeScript substitui as rotinas antes executadas por PowerApps/Power Automate.
+Plataforma web de apoio à tomada de decisão em projetos de infraestrutura, integrando planejamento, custos, cronogramas, curvas estimadas e simulação de cenários. O backend em Node.js/TypeScript substitui parte das rotinas antes executadas por PowerApps/Power Automate.
 
 > O módulo de tarifas (precificação, outorga e multas) é mantido apenas como modelo/protótipo para uma fase futura; o foco atual do sistema é o planejamento de obras.
 
@@ -39,6 +39,7 @@ PortalDePlanejamentoDeObras/
 │   ├── routes/           # Definição das rotas HTTP
 │   ├── README.md         # Explicação do backend
 │   └── services/         # Regras de negócio (import, relatórios, gráficos, simulações)
+├── tests/                # Testes de simulação, permissões e texto
 └── tmp/relatorios/       # Relatórios gerados temporariamente
 ```
 
@@ -102,14 +103,14 @@ Também é possível executar com Node.js, npm e MySQL já instalados. Use `npm 
 | POST   | `/api/graficos/:tipo`        | Gera gráfico (base64) para um dado tipo      |
 | POST   | `/api/relatorios/gerar`      | Gera relatório em PDF                        |
 | GET    | `/api/relatorios/:id`        | Consulta/baixa relatório gerado              |
-| POST   | `/api/atualizar-historico`   | Registra histórico de ações do usuário       |
+| POST   | `/api/atualizar-historico`   | Retorna resposta de compatibilidade sem persistir histórico |
 | POST   | `/api/simulador/upload`      | Importa registros para o simulador via Excel |
 
 ### Autenticação e perfis de acesso
 
 O login valida a senha armazenada com hash scrypt e cria uma sessão aleatória no MySQL. O navegador recebe apenas um cookie `HttpOnly`, `SameSite=Lax` e, em produção, `Secure`; o token é armazenado no banco somente como hash. O servidor recupera usuário e perfil do banco em cada requisição protegida. Os headers `x-user-id` e `x-user-role` não são usados como identidade. Tentativas de login são limitadas a 10 por endereço IP a cada 15 minutos; novas senhas devem ter pelo menos 12 caracteres.
 
-O perfil `adm` pode administrar cadastros e parâmetros; o perfil `usuario` trabalha com os próprios registros e simulações. As rotas da API exigem sessão, com exceção de login, logout e verificação de saúde.
+O perfil `adm` pode administrar cadastros e parâmetros. O perfil `usuario` lista e altera apenas seus próprios registros e simulações; o administrador pode acessar os de todos. As rotas da API exigem sessão, com exceção de login, logout e verificação de saúde.
 
 ## 🗄️ Banco de Dados
 
@@ -118,12 +119,13 @@ O schema, o modelo de entidade-relacionamento (MER) e a descrição de cada tabe
 ## 🖥️ Módulo de Planejamento e Simulação de Cenários
 
 - Cadastro individual e edição de projetos, com importação em lote pela planilha XLSX padrão disponível na área administrativa
-- Dashboard executivo com comparativo entre cenário atual e novo cenário
-- Curva S (planejada x realizada) gerada localmente no navegador
-- Indicadores de aderência (EVM: SPI, CPI, SV, CV) atual e simulada
-- Painel de parâmetros para simular custo, prazo e reprogramação de obras
-- Resumo consolidado do cenário com leitura executiva
-- Área operacional com cadastro manual, importação Excel e tabela própria para conferência dos registros importados
+- Curva S gerada no navegador, com comparativo entre cenários em percentual e CAPEX, e indicadores de aderência
+- Simulação de prazo, percentual impactado e valores financeiros, além do cadastro de simulações vinculadas a projetos
+- Importação Excel e tabela própria para conferência dos registros importados
+- Importação administrativa e simulação mensal opcional de outorga da carteira
+- Temas claro e escuro, com preferência salva no navegador
+
+As curvas e os impactos financeiros são estimativas, não resultados financeiros validados. A outorga mensal usa a base importada e as premissas informadas; seus totais e VPL exigem conferência antes de qualquer uso decisório. Os parâmetros administrativos anteriores são armazenados, mas ainda não alimentam esses cálculos.
 
 ### Módulo futuro: Tarifador
 
@@ -131,7 +133,7 @@ O tarifador está temporariamente desativado e apresenta uma página de indispon
 
 ## 💾 Persistência
 
-O fluxo atual da aplicação utiliza MySQL. `database/schema.sql` cria as tabelas, incluindo sessões; `database/seed_demo.sql` contém dados demonstrativos e não cria usuários.
+O fluxo atual da aplicação utiliza MySQL. `database/schema.sql` cria as tabelas, incluindo sessões e outorga; `database/seed_demo.sql` contém dados demonstrativos e não cria usuários. Em instalações existentes, a tabela de outorga é criada no primeiro acesso à funcionalidade; o usuário do banco precisa ter permissão `CREATE`, ou um administrador do banco pode aplicar o schema atualizado.
 
 ## 🚀 Publicação
 

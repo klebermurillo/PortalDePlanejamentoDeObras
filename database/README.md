@@ -15,8 +15,6 @@ erDiagram
     DIRETORIAS ||--o{ PROGRAMAS : possui
     PROGRAMAS ||--o{ PROJETOS : agrupa
     PROJETOS ||--o{ SIMULACOES : gera
-    SIMULACOES ||--o{ SIMULACOES_HISTORICO : registra
-    USUARIOS ||--o{ SIMULACOES : cria
     USUARIOS ||--o{ SESSOES : autentica
 
     DIRETORIAS {
@@ -91,7 +89,15 @@ erDiagram
         decimal fator_risco
         decimal tarifa_simulada
     }
+    OUTORGA_CARTEIRA {
+        int id PK
+        boolean ativa
+        json dados
+        datetime updated_at
+    }
 ```
+
+As colunas `usuario` das simulações e dos registros operacionais armazenam o identificador do usuário como texto, sem chave estrangeira. `simulacoes_historico` também não possui chave estrangeira para `simulacoes`, e os serviços atuais não gravam nessa tabela.
 
 ## Descrição das tabelas
 
@@ -101,12 +107,13 @@ erDiagram
 | `sessoes`                 | Sessões de login; armazena o hash do token e sua expiração, vinculados ao usuário               |
 | `diretorias`              | Nível 1 da hierarquia de planejamento (ex.: Malha Paulista, Engenharia)                          |
 | `programas`               | Nível 2, agrupa projetos com o mesmo objetivo, vinculado a uma diretoria                          |
-| `projetos`                | Nível 3, empreendimento específico dentro de um programa; base oficial somente leitura           |
+| `projetos`                | Nível 3, empreendimento específico dentro de um programa; editável pelo administrador           |
 | `simulacoes`              | Cenários hipotéticos criados pelo usuário a partir de um projeto, sem alterar a base oficial      |
-| `simulacoes_historico`    | Rastreabilidade das ações (`criacao`, `edicao`, `exclusao`) feitas sobre uma simulação            |
+| `simulacoes_historico`    | Estrutura prevista para histórico de ações; não é alimentada pelos serviços atuais               |
 | `simulador_registros`     | Registros operacionais do simulador, cadastrados manualmente ou importados via Excel              |
 | `tarifador_registros`     | Modelo futuro (protótipo): base para o módulo de precificação/tarifas, ainda sem uso no fluxo atual de planejamento |
 | `configuracoes_empresa`   | Parâmetros globais únicos da aplicação: juros, multa e meta de desempenho                         |
+| `outorga_carteira`        | Base mensal única da carteira, importada por administrador, e indicador de ativação              |
 
 ## Cadastro de projetos por planilha
 
