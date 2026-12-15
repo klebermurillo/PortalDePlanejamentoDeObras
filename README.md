@@ -70,7 +70,7 @@ Linux/macOS:
 bash ./setup.sh
 ```
 
-Windows: baixe o repositório completo, inicie o Docker Desktop e dê duplo clique em `iniciar-sigpo.cmd`. Na primeira execução, aguarde a instalação e informe os dados do administrador na janela aberta. Nas próximas, use o mesmo arquivo para iniciar o sistema.
+Windows: baixe o ZIP do repositório e extraia todo o conteúdo para uma pasta; não execute os arquivos pelo visualizador do ZIP. Na primeira vez, execute `instalar-sigpo.cmd`: ele instala o Docker Desktop pelo `winget` (pode solicitar permissão de administrador) e, se o `winget` não estiver disponível, abre a página oficial para instalação manual. Abra o Docker Desktop, aguarde o mecanismo iniciar e execute `iniciar-sigpo.cmd`. Se o Windows pedir reinicialização ou configuração do Docker/WSL, conclua essas etapas antes de iniciar. Na primeira inicialização do SIGPO, aguarde a construção da aplicação e informe os dados do administrador. Nas próximas vezes, use apenas `iniciar-sigpo.cmd`.
 
 Como alternativa, execute no PowerShell:
 
