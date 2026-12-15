@@ -27,8 +27,7 @@ export async function closePool(): Promise<void> {
 }
 
 export async function query<T>(sql: string, params?: unknown[]): Promise<T[]> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [rows] = await getPool().execute(sql, params as any);
+  const [rows] = await getPool().execute(sql, params as mysql.ExecuteValues[]);
   return rows as T[];
 }
 
@@ -38,8 +37,7 @@ export async function queryOne<T>(sql: string, params?: unknown[]): Promise<T | 
 }
 
 export async function execute(sql: string, params?: unknown[]): Promise<{ insertId: number; affectedRows: number }> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const [result] = await getPool().execute(sql, params as any);
+  const [result] = await getPool().execute(sql, params as mysql.ExecuteValues[]);
   const r = result as mysql.ResultSetHeader;
   return { insertId: r.insertId, affectedRows: r.affectedRows };
 }

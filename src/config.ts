@@ -37,11 +37,6 @@ export const config = {
     user: process.env.DB_USER ?? "portal_user",
     password: process.env.DB_PASSWORD ?? ""
   },
-  azure: {
-    tenantId: process.env.AZURE_TENANT_ID ?? "",
-    clientId: process.env.AZURE_CLIENT_ID ?? "",
-    clientSecret: process.env.AZURE_CLIENT_SECRET ?? ""
-  },
   importacaoExcel: {
     templateFileName: process.env.EXCEL_TEMPLATE_FILE_NAME ?? "template_simulador.xlsx"
   }

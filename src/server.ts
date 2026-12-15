@@ -32,6 +32,5 @@ app.get("/", (_req, res) => {
 });
 
 app.listen(config.port, () => {
-  // eslint-disable-next-line no-console
   console.log(`Portal backend running at http://localhost:${config.port}`);
 });
