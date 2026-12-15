@@ -172,6 +172,35 @@ a {
   color: #e8f1fc;
 }
 
+.portal-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.brand-logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex: none;
+}
+
+.brand-logo-small {
+  width: 44px;
+  height: 44px;
+}
+
+.portal-brand .portal-kicker {
+  color: var(--brand);
+  margin-bottom: 0;
+}
+
+.portal-hero .portal-brand .portal-kicker {
+  color: #8fc6ff;
+}
+
 .portal-kicker {
   display: inline-block;
   font-size: 0.86rem;
@@ -933,17 +962,6 @@ tr th {
   color: #b5c7cc;
   font-size: 0.68rem;
   font-weight: 500;
-}
-
-.unavailable-mark {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  aspect-ratio: 1;
-  border: 1px solid var(--brand-2);
-  color: var(--brand-2);
-  font-size: 1rem;
-  font-weight: 700;
 }
 
 .unavailable-page .theme-toggle {

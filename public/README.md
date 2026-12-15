@@ -26,5 +26,6 @@ O frontend é composto por arquivos estáticos servidos pelo Express, sem framew
 
 - `styles.css`: componentes compartilhados e tema.
 - `simulador.css`: estilos específicos da página de simulação.
+- `logo-sigpo.png`: identidade visual e ícone das páginas.
 
 Todas as chamadas de dados usam `fetch` para as rotas em `/api`. Os IDs e permissões exibidos na interface não substituem a autorização aplicada pelo backend.

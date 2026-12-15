@@ -213,6 +213,8 @@ html {
 }
 
 .sim-brand {
+  display: inline-flex;
+  align-items: center;
   font-size: 1.4rem;
   text-decoration: none;
   color: var(--sim-accent);
@@ -1001,5 +1003,28 @@ html {
 
   .sim-header-filters {
     display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .sim-header {
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .sim-header-left,
+  .sim-header-right {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+  }
+
+  .sim-header-right .usuario-logado-info {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
