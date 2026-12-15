@@ -161,6 +161,10 @@ html {
   box-shadow: 0 10px 20px rgba(0, 0, 0, 0.28);
 }
 
+.sim-hero-nav-btn[hidden] {
+  display: none;
+}
+
 .sim-hero-nav-btn-download {
   background:
     linear-gradient(120deg, rgba(15, 102, 96, 0.94), rgba(16, 138, 126, 0.78));

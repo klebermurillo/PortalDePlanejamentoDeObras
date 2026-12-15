@@ -3,13 +3,6 @@ let projetos     = [];
 let simulacoes   = [];
 let registrosImportados = [];
 let projetoAtivo = null;
-let simAtiva     = null;
-const workspaceState = {
-  obraId: null,
-  anoDestino: null,
-  movimento: "postergar",
-  percentual: 35
-};
 
 const ADERENCIA_REFERENCE_YEAR = 2028;
 
@@ -106,10 +99,8 @@ function preencherSelectObras() {
 function atualizarWorkspaceFromProjeto(projeto) {
   if (!projeto) return;
 
-  workspaceState.obraId = projeto.id;
-  workspaceState.anoDestino = getProjetoAnoBase(projeto);
   document.getElementById("sim-work-obra").value = String(projeto.id);
-  document.getElementById("sim-work-ano").value = String(workspaceState.anoDestino);
+  document.getElementById("sim-work-ano").value = String(getProjetoAnoBase(projeto));
 }
 
 // ── Carregar dropdowns ────────────────────────────────────────────────────────
@@ -206,7 +197,6 @@ function renderTabela() {
 
 function selecionarProjeto(p) {
   projetoAtivo = p;
-  simAtiva     = null;
 
   document.getElementById("sim-projeto-id").value   = p.id;
   document.getElementById("sim-id").value           = "";
@@ -570,38 +560,9 @@ function renderCurvaSvg(svgId, anos, series, yLegend, options = {}) {
   `;
 }
 
-function calcularOutorgaEMulta({ capexImpactado, anoBase, anoRealocacao, movimento, percentual }) {
-  const taxaAnual = 0.1104;
-  const taxaTri = 0.0265;
+function calcularMultaPrazo({ capexImpactado, anoBase, anoRealocacao, movimento, percentual }) {
   const deslocamento = Math.abs(anoRealocacao - anoBase);
   const tipo = movimento === "adiantar" ? "Antecipacao" : (anoRealocacao > anoBase ? "Atraso" : "Sem alteracao");
-
-  const anoRef = anoBase - 2020;
-  const anoRealoc = anoRealocacao - 2020;
-  const vpl = (tipo === "Atraso" && anoRealocacao >= anoBase)
-    ? (capexImpactado / ((1 + taxaAnual) ** anoRef)) - (capexImpactado / ((1 + taxaAnual) ** anoRealoc))
-    : 0;
-
-  const acrescimoOutorga = vpl * ((1 + taxaAnual) ** anoRef);
-  const periodoInicial = Math.max(1, ((anoBase + 1) - 2020) * 4);
-  const periodoFinal = 155;
-  const n = Math.max(1, periodoFinal - periodoInicial + 1);
-  const parcelaOutorgaTri = acrescimoOutorga * (taxaTri / ((1 - ((1 + taxaTri) ** -n)) * (1 + taxaTri)));
-  const indiceIRT = (1 + 0.045) ** Math.max(0, anoRef);
-  const parcelaTrimestral = parcelaOutorgaTri * indiceIRT;
-
-  const multiplicadorPorAno = {
-    1: 1,
-    2: 1.5,
-    3: 2,
-    4: 2.5,
-    5: 3,
-    6: 3.5,
-    7: 4
-  };
-  const multiplicador = multiplicadorPorAno[deslocamento] ?? 1;
-  const valorFinalParcelas = capexImpactado * multiplicador;
-
   const multaPrazo = tipo === "Atraso"
     ? capexImpactado * (0.015 * deslocamento)
     : 0;
@@ -609,40 +570,15 @@ function calcularOutorgaEMulta({ capexImpactado, anoBase, anoRealocacao, movimen
     ? capexImpactado * (0.006 * deslocamento)
     : 0;
 
-  const totalOutorga = parcelaTrimestral * Math.max(0, deslocamento) * 4;
-  const impactoTotal = totalOutorga + multaPrazo - creditoAntecipacao;
-
-  return {
-    tipo,
-    deslocamento,
-    percentual,
-    anoReferencia: anoBase,
-    vpl,
-    acrescimoOutorga,
-    parcelaOutorgaTri,
-    parcelaTrimestral,
-    indiceIRTBase: indiceIRT,
-    totalOutorga,
-    multiplicador,
-    valorFinalParcelas,
-    multaPrazo,
-    creditoAntecipacao,
-    impactoTotal
-  };
+  return { tipo, percentual, multaPrazo, creditoAntecipacao };
 }
 
 function renderTabelaPenalidades(impacto) {
   const tbody = document.getElementById("sim-penalty-tbody");
   const linhas = [
     { item: "Tipo", valor: impacto.tipo, obs: `Movimento de ${impacto.percentual}% da obra.` },
-    { item: "VPL", valor: fmtCapex(impacto.vpl), obs: "Taxa anual de 11,04%." },
-    { item: "Acréscimo de Outorga", valor: fmtCapex(impacto.acrescimoOutorga), obs: "Valor presente ajustado ao ano de referência." },
-    { item: "Parcela Trimestral", valor: fmtCapex(impacto.parcelaTrimestral), obs: "Taxa trimestral de 2,65% com índice IRT estimado." },
-    { item: "Outorga Total", valor: fmtCapex(impacto.totalOutorga), obs: `${impacto.deslocamento} ano(s) x 4 trimestres.` },
-    { item: "Multa de Prazo", valor: fmtCapex(impacto.multaPrazo), obs: "Aplicada em cenário de atraso." },
-    { item: "Crédito por Antecipação", valor: fmtCapex(impacto.creditoAntecipacao), obs: "Aplicado quando há antecipação." },
-    { item: "Valor Final de Parcelas", valor: fmtCapex(impacto.valorFinalParcelas), obs: `Multiplicador ${impacto.multiplicador.toFixed(1)}.` },
-    { item: "Impacto Financeiro Total", valor: fmtCapex(impacto.impactoTotal), obs: "Outorga + multa - crédito." }
+    { item: "Multa de Prazo", valor: fmtCapex(impacto.multaPrazo), obs: "Estimativa de 1,5% do CAPEX impactado por ano de atraso." },
+    { item: "Crédito por Antecipação", valor: fmtCapex(impacto.creditoAntecipacao), obs: "Estimativa de 0,6% do CAPEX impactado por ano de antecipação." }
   ];
 
   tbody.innerHTML = linhas.map((linha) => `
@@ -652,36 +588,6 @@ function renderTabelaPenalidades(impacto) {
       <td>${linha.obs}</td>
     </tr>
   `).join("");
-}
-
-function renderOutorgaDetalhada(impacto) {
-  const tbody = document.getElementById("sim-outorga-detalhe-tbody");
-  const totalPeriodos = Math.max(1, impacto.deslocamento * 4);
-  let acumulado = 0;
-
-  const rows = Array.from({ length: totalPeriodos }, (_, index) => {
-    const periodo = index + 1;
-    const trimestre = ((index % 4) + 1);
-    const ano = impacto.anoReferencia + Math.floor(index / 4) + 1;
-    const irt = Number((impacto.indiceIRTBase * ((1 + 0.012) ** index)).toFixed(4));
-    const parcelaTri = impacto.parcelaOutorgaTri;
-    const parcelaAjustada = parcelaTri * irt;
-    acumulado += parcelaAjustada;
-
-    return `
-      <tr>
-        <td>${periodo}</td>
-        <td>${ano}</td>
-        <td>T${trimestre}</td>
-        <td>${irt.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 4 })}</td>
-        <td>${fmtCapex(parcelaTri)}</td>
-        <td>${fmtCapex(parcelaAjustada)}</td>
-        <td>${fmtCapex(acumulado)}</td>
-      </tr>
-    `;
-  });
-
-  tbody.innerHTML = rows.join("");
 }
 
 function renderResumoAnual(anos, data) {
@@ -805,7 +711,7 @@ function aplicarCenarioSimulacao() {
   document.getElementById("kpi-aderencia-atual").textContent = fmtPercent(calcularAderencia(anos, realCurrent, contractCurrent, anoReferenciaAtual));
   document.getElementById("kpi-aderencia-sim").textContent = fmtPercent(calcularAderencia(anos, realSim, contractSim, anoReferenciaSim));
 
-  const impacto = calcularOutorgaEMulta({
+  const impacto = calcularMultaPrazo({
     capexImpactado,
     anoBase,
     anoRealocacao,
@@ -814,7 +720,6 @@ function aplicarCenarioSimulacao() {
   });
 
   renderTabelaPenalidades(impacto);
-  renderOutorgaDetalhada(impacto);
   renderResumoAnual(anos, {
     contractCurrent: anos.map((ano) => contractCurrentMap.get(ano) ?? 0),
     contractSim: anos.map((ano) => contractSimMap.get(ano) ?? 0),
@@ -822,11 +727,6 @@ function aplicarCenarioSimulacao() {
     realSim: anos.map((ano) => realSimMap.get(ano) ?? 0)
   });
   document.getElementById("sim-work-percent-label").textContent = `${Math.round(percentual)}%`;
-
-  workspaceState.obraId = projeto.id;
-  workspaceState.anoDestino = anoRealocacao;
-  workspaceState.percentual = percentual;
-  workspaceState.movimento = movimento;
 }
 
 // ── Form de simulação ─────────────────────────────────────────────────────────
@@ -840,7 +740,6 @@ function limparFormSim() {
   document.getElementById("sim-form-msg").className    = "sim-msg";
   document.getElementById("sim-id").value              = "";
   document.getElementById("btn-apagar").hidden          = true;
-  simAtiva = null;
 }
 
 function mostrarMsgForm(texto, tipo) {
@@ -971,8 +870,6 @@ document.getElementById("simulacoes-tbody").addEventListener("click", (event) =>
     document.getElementById("sim-contexto").value          = s.contexto || "";
     document.getElementById("sim-ponto-atencao").value     = s.pontoAtencao || "";
     document.getElementById("btn-apagar").hidden            = false;
-    simAtiva = s;
-
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 });
@@ -1012,17 +909,70 @@ document.getElementById("btn-toggle-resumo-anual").addEventListener("click", () 
   wrap.toggleAttribute("hidden");
   document.getElementById("btn-toggle-resumo-anual").textContent = hidden ? "Ocultar resumo anual" : "Ver resumo anual";
 });
-document.getElementById("btn-toggle-outorga-detalhe").addEventListener("click", () => {
-  const wrap = document.getElementById("sim-outorga-detalhe-wrap");
-  const hidden = wrap.hasAttribute("hidden");
-  wrap.toggleAttribute("hidden");
-  document.getElementById("btn-toggle-outorga-detalhe").textContent = hidden ? "Ocultar detalhamento" : "Ver detalhamento";
-});
 document.getElementById("tab-curva-percentual").addEventListener("click", () => setCurvaTab("percentual"));
 document.getElementById("tab-curva-capex").addEventListener("click", () => setCurvaTab("capex"));
 document.getElementById("btn-aplicar-cenario").addEventListener("click", aplicarCenarioSimulacao);
 document.getElementById("sim-work-ano").addEventListener("change", aplicarCenarioSimulacao);
 document.getElementById("sim-work-tipo").addEventListener("change", aplicarCenarioSimulacao);
+
+async function carregarOutorga() {
+  const resposta = await fetch("/api/outorga", { headers: authHeaders() });
+  if (!resposta.ok) throw new Error("Não foi possível consultar a outorga da carteira.");
+  const estado = await resposta.json();
+  document.getElementById("workspace-outorga").hidden = !estado.ativa;
+  document.getElementById("link-outorga").hidden = !estado.ativa;
+  document.getElementById("card-outorga").hidden = !estado.ativa;
+  document.getElementById("form-outorga").hidden = !estado.ativa;
+  document.getElementById("outorga-status").textContent = estado.ativa
+    ? "Base de outorga ativa."
+    : "Outorga desativada ou sem planilha importada pelo administrador.";
+}
+
+document.getElementById("form-outorga").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const valor = (id) => Number(document.getElementById(id).value);
+  const payload = {
+    inicioAlteracao: document.getElementById("outorga-inicio").value,
+    inicioOperacao: document.getElementById("outorga-operacao").value,
+    atrasoMeses: valor("outorga-atraso"),
+    saldoCapex: valor("outorga-capex"),
+    acrescimo: valor("outorga-acrescimo") / 100,
+    receitaMensal: valor("outorga-receita"),
+    opexMensal: valor("outorga-opex"),
+    waccAnual: valor("outorga-wacc") / 100
+  };
+  const status = document.getElementById("outorga-status");
+  const resultado = document.getElementById("outorga-resultado");
+  resultado.hidden = true;
+  status.textContent = "Calculando cenário mensal...";
+  try {
+    const resposta = await fetch("/api/outorga/simular", {
+      method: "POST",
+      headers: authHeaders(true),
+      body: JSON.stringify(payload)
+    });
+    const dados = await resposta.json();
+    if (!resposta.ok) throw new Error(dados.error || "Falha ao calcular outorga.");
+    const moeda = (valor) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(valor);
+    document.getElementById("outorga-resumo").textContent =
+      `Outorga: ${moeda(dados.totalBase)} (base) / ${moeda(dados.totalSimulado)} (simulada), variação ${moeda(dados.totalSimulado - dados.totalBase)}. VPL: ${moeda(dados.vplBase)} (base) / ${moeda(dados.vplSimulado)} (simulado), variação ${moeda(dados.vplSimulado - dados.vplBase)}.`;
+    const corpo = document.getElementById("outorga-meses");
+    corpo.replaceChildren();
+    for (const mes of dados.meses) {
+      const linha = document.createElement("tr");
+      for (const valor of [mes.mes, moeda(mes.capex), moeda(mes.receita), moeda(mes.opex), moeda(mes.outorgaBase), moeda(mes.outorgaSimulada), moeda(mes.fluxoBase), moeda(mes.fluxoSimulado)]) {
+        const celula = document.createElement("td");
+        celula.textContent = valor;
+        linha.appendChild(celula);
+      }
+      corpo.appendChild(linha);
+    }
+    resultado.hidden = false;
+    status.textContent = "Simulação calculada com a base de carteira ativa.";
+  } catch (error) {
+    status.textContent = error.message || "Não foi possível calcular a outorga.";
+  }
+});
 
 // ── Init ──────────────────────────────────────────────────────────────────────
 (async () => {
@@ -1032,6 +982,12 @@ document.getElementById("sim-work-tipo").addEventListener("change", aplicarCenar
   await carregarProjetos();
   await carregarSimulacoes();
   await carregarRegistrosImportados();
+  try {
+    await carregarOutorga();
+  } catch (error) {
+    document.getElementById("workspace-outorga").hidden = false;
+    document.getElementById("outorga-status").textContent = error.message || "Não foi possível consultar a outorga.";
+  }
 
   if (!projetoAtivo && projetos.length > 0) {
     selecionarProjeto(projetos[0]);

@@ -46,7 +46,7 @@
             <span class="sim-hero-nav-icon">↗</span>
             <span>Ir para Curva S</span>
           </a>
-          <a class="sim-hero-nav-btn" href="#workspace-outorga">
+          <a id="link-outorga" class="sim-hero-nav-btn" href="#workspace-outorga" hidden>
             <span class="sim-hero-nav-icon">↗</span>
             <span>Ir para Outorgas</span>
           </a>
@@ -65,7 +65,7 @@
           <h3>Simulação em Massa</h3>
           <p>Importação por Excel para cadastro e atualização rápida de cenários.</p>
         </article>
-        <article class="sim-entry-card">
+        <article id="card-outorga" class="sim-entry-card" hidden>
           <h3>Acréscimo Outorgas</h3>
           <p>Calcula VPL, parcelas e impacto financeiro total por deslocamento de prazo.</p>
         </article>
@@ -266,10 +266,9 @@
             </div>
           </article>
 
-          <div class="sim-workspace-table" id="workspace-outorga">
+          <div class="sim-workspace-table">
             <div class="sim-section-header">
-              <h4>Tabela de Multas e Outorgas</h4>
-              <button id="btn-toggle-outorga-detalhe" class="sim-btn sim-btn-ghost" type="button">Ver detalhamento</button>
+              <h4>Estimativa de Multas por Prazo</h4>
             </div>
             <div class="table-wrap">
               <table class="sim-table sim-penalty-table">
@@ -285,27 +284,35 @@
                 </tbody>
               </table>
             </div>
-            <div id="sim-outorga-detalhe-wrap" class="sim-detail-block" hidden>
+          </div>
+
+          <section class="sim-workspace-table" id="workspace-outorga" hidden>
+            <h4>Outorga mensal da carteira</h4>
+            <p id="outorga-status" role="status">Consultando configuração de outorga...</p>
+            <form id="form-outorga" hidden>
+              <p>Simulação separada da Curva S. Informe apenas os valores da obra incluídos na carteira. O saldo de CAPEX é distribuído igualmente; receita e OPEX são considerados constantes até o fim da planilha. Não inclua custos contínuos que não dependem da entrada em operação.</p>
+              <div class="sim-workspace-controls">
+                <div class="sim-workspace-field"><label for="outorga-inicio">Início da alteração</label><input id="outorga-inicio" type="month" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-operacao">Entrada em operação original</label><input id="outorga-operacao" type="month" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-atraso">Atraso (meses)</label><input id="outorga-atraso" type="number" min="1" max="240" step="1" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-capex">Saldo de CAPEX da obra (R$)</label><input id="outorga-capex" type="number" min="0" step="0.01" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-acrescimo">Acréscimo no saldo (%)</label><input id="outorga-acrescimo" type="number" min="0" max="1000" step="0.01" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-receita">Receita mensal da obra (R$)</label><input id="outorga-receita" type="number" min="0" step="0.01" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-opex">OPEX operacional mensal da obra (R$)</label><input id="outorga-opex" type="number" min="0" step="0.01" required /></div>
+                <div class="sim-workspace-field"><label for="outorga-wacc">WACC anual (%)</label><input id="outorga-wacc" type="number" min="0" max="1000" step="0.01" value="8.5" required /></div>
+              </div>
+              <button class="sim-btn sim-btn-salvar" type="submit">Simular carteira</button>
+            </form>
+            <div id="outorga-resultado" hidden>
+              <p id="outorga-resumo"></p>
               <div class="table-wrap">
                 <table class="sim-table sim-detail-table">
-                  <thead>
-                    <tr>
-                      <th>Período</th>
-                      <th>Ano</th>
-                      <th>Trimestre</th>
-                      <th>IRT</th>
-                      <th>Parcela Tri</th>
-                      <th>Parcela Ajustada</th>
-                      <th>Total Acumulado</th>
-                    </tr>
-                  </thead>
-                  <tbody id="sim-outorga-detalhe-tbody">
-                    <tr><td colspan="7" class="sim-empty-row">Aplique um cenário para ver o detalhamento das parcelas.</td></tr>
-                  </tbody>
+                  <thead><tr><th>Mês</th><th>CAPEX simulado</th><th>Receita simulada</th><th>OPEX simulado</th><th>Outorga base</th><th>Outorga simulada</th><th>Fluxo base</th><th>Fluxo simulado</th></tr></thead>
+                  <tbody id="outorga-meses"></tbody>
                 </table>
               </div>
             </div>
-          </div>
+          </section>
         </div>
 
         <div class="sim-table-header">

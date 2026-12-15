@@ -189,8 +189,7 @@
           </div>
         </div>
         <p style="color: var(--muted);">
-          Esses parâmetros são genéricos e usados no cálculo de impacto financeiro das simulações
-          (reajuste, multa contratual e meta de desempenho do portfólio).
+          Estes parâmetros são armazenados para uso futuro; ainda não alteram os cálculos do simulador.
         </p>
 
         <form id="form-parametros">
@@ -220,6 +219,33 @@
             <button type="submit" class="btn btn-primary">Salvar Parâmetros</button>
           </div>
         </form>
+
+        <section class="project-import-section" aria-labelledby="outorga-import-title">
+          <div>
+            <span class="panel-kicker">Regras de negócio</span>
+            <h3 id="outorga-import-title">Outorga mensal da carteira</h3>
+            <p>Importe as competências, alíquotas, reajustes e lançamentos da carteira. Uma nova importação substitui a base anterior. A outorga só é calculada quando estiver ativa.</p>
+            <p>Por lançamento: outorga variável = receita × alíquota; outorga reajustada = (variável + parcela fixa) × fator acumulado. O fator é multiplicado mensalmente por (1 + reajuste). A parcela fixa é aplicada a cada linha de lançamento.</p>
+            <p>A simulação mensal redistribui igualmente o saldo de CAPEX, aplica o acréscimo informado e posterga a receita e o OPEX da obra. O VPL usa a taxa mensal equivalente ao WACC anual informado; os valores são estimativas.</p>
+          </div>
+          <div class="actions project-import-actions">
+            <a class="btn btn-secondary" href="/api/outorga/template">Baixar modelo XLSX</a>
+            <label class="project-file-label" for="arquivo-outorga">Planilha de outorga</label>
+            <input id="arquivo-outorga" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" />
+            <button id="btn-importar-outorga" type="button" class="btn btn-primary">Importar outorga</button>
+            <button id="btn-ativar-outorga" type="button" class="btn btn-secondary" disabled>Ativar outorga</button>
+          </div>
+          <p id="outorga-import-msg" class="msg" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="project-import-section" aria-labelledby="calculos-title">
+          <div>
+            <h3 id="calculos-title">Cálculos atuais do simulador</h3>
+            <p>A Curva S distribui o CAPEX estimado por ano, a partir de três anos antes do menor ano-base. Para a posição relativa t entre 0 e 1, usa os pesos (1,75 − t)² + 0,18 na curva contratual e (0,75 + t)² + 0,12 na curva real/tendência. Cada valor anual é CAPEX × peso ÷ soma dos pesos; a curva acumula esses valores. O cenário redistribui a parcela impactada conforme os anos simulados, sem usar medições mensais reais.</p>
+            <p>Aderência = acumulado real ou de tendência ÷ acumulado contratual × 100, limitada a 100%, no menor valor entre 2028 e o ano contratual. A estimativa de multa usa 1,5% do CAPEX impactado por ano de atraso; o crédito de antecipação usa 0,6% por ano. Essas regras devem ser validadas antes de decisões.</p>
+            <p>Na outorga mensal, fluxo = receita − OPEX − CAPEX real − outorga. O VPL soma os fluxos descontados mês a mês desde o início da planilha, usando (1 + WACC anual)<sup>1/12</sup> − 1 como taxa mensal. A simulação da carteira não altera automaticamente a Curva S da obra.</p>
+          </div>
+        </section>
       </section>
     </main>
 

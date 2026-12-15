@@ -3,6 +3,8 @@ let diretorias = [];
 let programas  = [];
 let obraEmEdicaoId = null;
 let usuarioEmEdicaoId = null;
+let outorgaDisponivel = false;
+let outorgaAtiva = false;
 
 // ── Abas ──────────────────────────────────────────────────────────────────
 function ativarAba(nome) {
@@ -319,6 +321,60 @@ document.getElementById("form-parametros").addEventListener("submit", async (e) 
   else alert("Não foi possível salvar os parâmetros.");
 });
 
+function mensagemOutorga(texto, tipo = "") {
+  const mensagem = document.getElementById("outorga-import-msg");
+  mensagem.textContent = texto;
+  mensagem.className = `msg ${tipo}`;
+}
+
+async function carregarStatusOutorga() {
+  const resposta = await fetch("/api/outorga", { headers: authHeaders() });
+  if (!resposta.ok) throw new Error("Não foi possível consultar a outorga.");
+  const estado = await resposta.json();
+  outorgaDisponivel = estado.disponivel;
+  outorgaAtiva = estado.ativa;
+  const botao = document.getElementById("btn-ativar-outorga");
+  botao.disabled = !outorgaDisponivel || authContext.role !== "adm";
+  botao.textContent = outorgaAtiva ? "Desativar outorga" : "Ativar outorga";
+  mensagemOutorga(outorgaDisponivel ? `Outorga ${outorgaAtiva ? "ativa" : "desativada"}.` : "Nenhuma planilha importada.");
+}
+
+document.getElementById("btn-importar-outorga").addEventListener("click", async () => {
+  const input = document.getElementById("arquivo-outorga");
+  if (!input.files?.[0]) {
+    mensagemOutorga("Selecione uma planilha XLSX.", "error");
+    return;
+  }
+  if (outorgaDisponivel && !confirm("Substituir a base de outorga atual?")) return;
+  const dados = new FormData();
+  dados.append("arquivo", input.files[0]);
+  try {
+    const resposta = await fetch("/api/outorga/importar", { method: "POST", headers: authHeaders(), body: dados });
+    const resultado = await resposta.json();
+    if (!resposta.ok) throw new Error(resultado.error || "Falha na importação.");
+    input.value = "";
+    await carregarStatusOutorga();
+    mensagemOutorga(`${resultado.meses} meses e ${resultado.lancamentos} lançamentos importados. Outorga ${outorgaAtiva ? "ativa" : "desativada"}.`, "ok");
+  } catch (error) {
+    mensagemOutorga(error.message || "Não foi possível importar a planilha.", "error");
+  }
+});
+
+document.getElementById("btn-ativar-outorga").addEventListener("click", async () => {
+  try {
+    const resposta = await fetch("/api/outorga/ativacao", {
+      method: "PUT",
+      headers: authHeaders(true),
+      body: JSON.stringify({ ativa: !outorgaAtiva })
+    });
+    const resultado = await resposta.json();
+    if (!resposta.ok) throw new Error(resultado.error || "Falha ao alterar a outorga.");
+    await carregarStatusOutorga();
+  } catch (error) {
+    mensagemOutorga(error.message || "Não foi possível alterar a outorga.", "error");
+  }
+});
+
 // ── Inicialização ───────────────────────────────────────────────────────────
 (async function init() {
   if (!(await exigirLogin())) return;
@@ -328,4 +384,14 @@ document.getElementById("form-parametros").addEventListener("submit", async (e) 
   await carregarObras();
   await carregarUsuarios();
   await carregarParametros();
+  if (authContext.role === "adm") {
+    try {
+      await carregarStatusOutorga();
+    } catch (error) {
+      mensagemOutorga(error.message || "Não foi possível consultar a outorga.", "error");
+    }
+  } else {
+    document.getElementById("arquivo-outorga").disabled = true;
+    document.getElementById("btn-importar-outorga").disabled = true;
+  }
 })();

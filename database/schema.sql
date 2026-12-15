@@ -175,6 +175,14 @@ CREATE TABLE IF NOT EXISTS configuracoes_empresa (
 
 INSERT IGNORE INTO configuracoes_empresa (id) VALUES (1);
 
+-- Base mensal de outorga da carteira, importada pelo administrador
+CREATE TABLE IF NOT EXISTS outorga_carteira (
+  id          INT PRIMARY KEY,
+  ativa       BOOLEAN NOT NULL DEFAULT FALSE,
+  dados       JSON NOT NULL,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ============================================================
 -- Usuario de aplicacao
 -- ============================================================

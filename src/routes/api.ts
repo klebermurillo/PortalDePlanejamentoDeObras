@@ -41,6 +41,10 @@ import {
   autenticar
 } from "../services/usuariosService";
 import { getConfiguracao, atualizarConfiguracao } from "../services/configuracaoService";
+import {
+  ativarOutorga, ErroOutorga, gerarModeloOutorga, lerPlanilhaOutorga,
+  obterOutorga, salvarOutorga, simularOutorga
+} from "../services/outorgaService";
 import { criarSessao, excluirSessao, type UsuarioSessao } from "../services/sessoesService";
 import { exigirAdministrador as requireAdmin, exigirSessao, lerTokenSessao } from "../middleware/auth";
 import { config } from "../config";
@@ -542,6 +546,80 @@ apiRouter.put("/configuracoes", requireAdmin, async (req: Request, res: Response
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erro inesperado";
     return res.status(400).json({ error: message });
+  }
+});
+
+apiRouter.get("/outorga", async (_req: Request, res: Response) => {
+  try {
+    const base = await obterOutorga();
+    return res.json({ disponivel: Boolean(base), ativa: base?.ativa ?? false });
+  } catch (error) {
+    console.error("Erro ao consultar outorga:", error);
+    return res.status(500).json({ error: "Não foi possível consultar a outorga." });
+  }
+});
+
+apiRouter.get("/outorga/template", requireAdmin, async (_req: Request, res: Response) => {
+  try {
+    const buffer = await gerarModeloOutorga();
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="modelo_outorga.xlsx"');
+    return res.send(buffer);
+  } catch (error) {
+    console.error("Erro ao gerar modelo de outorga:", error);
+    return res.status(500).json({ error: "Não foi possível gerar o modelo de outorga." });
+  }
+});
+
+apiRouter.post("/outorga/importar", requireAdmin, upload.single("arquivo"), async (req: Request, res: Response) => {
+  if (!req.file?.buffer) return res.status(400).json({ error: "Selecione uma planilha XLSX no campo arquivo." });
+  try {
+    const dados = await lerPlanilhaOutorga(req.file.buffer);
+    await salvarOutorga(dados);
+    return res.status(200).json({ meses: dados.cronograma.length, lancamentos: dados.lancamentos.length });
+  } catch (error) {
+    if (error instanceof ErroOutorga) return res.status(400).json({ error: error.message });
+    console.error("Erro ao importar outorga:", error);
+    return res.status(500).json({ error: "Não foi possível ler ou salvar a planilha de outorga." });
+  }
+});
+
+apiRouter.put("/outorga/ativacao", requireAdmin, async (req: Request, res: Response) => {
+  const parsed = z.object({ ativa: z.boolean() }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Informe se a outorga está ativa." });
+  try {
+    if (!(await ativarOutorga(parsed.data.ativa))) {
+      return res.status(404).json({ error: "Importe a planilha de outorga antes de alterar sua ativação." });
+    }
+    return res.json({ ativa: parsed.data.ativa });
+  } catch (error) {
+    console.error("Erro ao atualizar outorga:", error);
+    return res.status(500).json({ error: "Não foi possível atualizar a outorga." });
+  }
+});
+
+const premissasOutorgaSchema = z.object({
+  inicioAlteracao: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  inicioOperacao: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/),
+  atrasoMeses: z.number().int().min(1).max(240),
+  saldoCapex: z.number().nonnegative(),
+  acrescimo: z.number().min(0).max(10),
+  receitaMensal: z.number().nonnegative(),
+  opexMensal: z.number().nonnegative(),
+  waccAnual: z.number().min(0).max(10)
+});
+
+apiRouter.post("/outorga/simular", async (req: Request, res: Response) => {
+  const parsed = premissasOutorgaSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Preencha todas as premissas com valores válidos." });
+  try {
+    const base = await obterOutorga();
+    if (!base?.ativa) return res.status(409).json({ error: "A outorga da carteira não está ativa." });
+    return res.json(simularOutorga(base.dados, parsed.data));
+  } catch (error) {
+    if (error instanceof ErroOutorga) return res.status(400).json({ error: error.message });
+    console.error("Erro ao simular outorga:", error);
+    return res.status(500).json({ error: "Não foi possível simular a outorga." });
   }
 });
 
