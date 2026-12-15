@@ -329,9 +329,6 @@ const historicoSchema = z.object({
 apiRouter.post("/atualizar-historico", async (req: Request, res: Response) => {
   try {
     const body = historicoSchema.parse(req.body ?? {});
-
-    // Stub aligned with the old Run Script flow.
-    // Replace this block with Microsoft Graph workbook script call.
     return res.status(200).json({
       status: "queued",
       referencia: body.referencia,

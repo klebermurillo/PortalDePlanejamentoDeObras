@@ -25,7 +25,7 @@ Remover dependencia de PowerApps e Power Automate, mantendo as funcoes:
 3. Flows `GraficoExcel`, `GraficoExcel1`, `GraficoExcel2`, `TabelaCad`:
 - Antes: executa script no Excel e retorna `image` em base64.
 - Agora: `POST /api/graficos/:tipo` retorna `imageBase64` para o front.
-- Proximo passo: trocar grafico placeholder por consulta real de dados e renderizacao de grafico final.
+- Limitação atual: os valores podem ser enviados pelo frontend; não há consulta ativa a uma integração externa.
 
 4. Flow `FlowGerarRelatorio`:
 - Antes: cria arquivo HTML no SharePoint, devolve link, apaga arquivo apos 1 minuto.

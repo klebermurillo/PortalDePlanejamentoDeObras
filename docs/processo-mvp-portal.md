@@ -1,8 +1,26 @@
 # Processo MVP do SIGPO
 
+## Objetivo acadêmico
+
+O SIGPO demonstra a substituição gradual de processos distribuídos em PowerApps, Power Automate e planilhas por uma aplicação web integrada, persistida em banco MySQL e organizada em módulos.
+
+## Problema atendido
+
+O planejamento de obras exige consolidação de projetos, hierarquia organizacional, indicadores, cenários hipotéticos e controle de acesso. O MVP concentra esses elementos em uma única aplicação local ou publicada em infraestrutura própria.
+
+## Metodologia de implementação
+
+1. Levantar os dados e fluxos existentes em planilhas e PowerApps.
+2. Modelar a hierarquia Diretoria, Programa e Projeto.
+3. Criar o banco MySQL e os índices necessários.
+4. Implementar autenticação por sessão e perfis.
+5. Expor operações por API Express.
+6. Desenvolver as interfaces estáticas em HTML, CSS e JavaScript.
+7. Validar importação, simulação, cadastro e relatório.
+
 ## Escopo desta fase
 
-1. Portal web com acesso ao Simulador de Cenários, aos cadastros administrativos e ao protótipo do Tarifador.
+1. Portal web com acesso ao Simulador de Cenários e aos cadastros administrativos.
 
 2. Operação independente de PowerApps/Power Automate e sem integração ativa com SharePoint.
 
@@ -21,9 +39,9 @@
 
 ## Fluxo Tarifador (fase inicial)
 
-1. Tela de entrada pronta no portal.
-2. Simulacao local basica de tarifa para validar UX.
-3. Regras finais e persistencia podem ser evoluidas na proxima iteracao.
+1. Tela de indisponibilidade preparada no portal.
+2. Estrutura futura de registro mantida no banco.
+3. Regras finais e persistência podem ser evoluídas em uma próxima etapa.
 
 ## Enderecos do portal
 

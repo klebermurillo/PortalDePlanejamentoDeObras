@@ -21,11 +21,15 @@ PortalDePlanejamentoDeObras/
 │   └── seed_demo.sql
 ├── docs/                 # Documentação funcional e de migração
 │   ├── migracao-powerapps-portal.md
-│   └── processo-mvp-portal.md
+│   ├── processo-mvp-portal.md
+│   ├── arquitetura.md
+│   ├── api.md
+│   └── manual-do-usuario.md
 ├── public/               # Frontend estático (portal e simulador de planejamento)
 │   ├── index.html
 │   ├── simulador.html / simulador.js / simulador.css
 │   ├── tarifador.html   # protótipo do módulo futuro de tarifas
+│   ├── README.md         # Explicação das páginas e scripts
 │   └── theme.js
 ├── src/                  # Código-fonte da API
 │   ├── server.ts         # Bootstrap do servidor Express
@@ -33,9 +37,18 @@ PortalDePlanejamentoDeObras/
 │   ├── types.ts          # Tipos compartilhados
 │   ├── db/               # Conexão com banco MySQL
 │   ├── routes/           # Definição das rotas HTTP
+│   ├── README.md         # Explicação do backend
 │   └── services/         # Regras de negócio (import, relatórios, gráficos, simulações)
 └── tmp/relatorios/       # Relatórios gerados temporariamente
 ```
+
+### Guias completos
+
+- [Arquitetura do sistema](docs/arquitetura.md)
+- [API HTTP](docs/api.md)
+- [Manual do usuário](docs/manual-do-usuario.md)
+- [Backend](src/README.md)
+- [Frontend](public/README.md)
 
 ## 🚀 Tecnologias
 

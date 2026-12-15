@@ -106,6 +106,7 @@ erDiagram
 | `simulacoes_historico`    | Rastreabilidade das ações (`criacao`, `edicao`, `exclusao`) feitas sobre uma simulação            |
 | `simulador_registros`     | Registros operacionais do simulador, cadastrados manualmente ou importados via Excel              |
 | `tarifador_registros`     | Modelo futuro (protótipo): base para o módulo de precificação/tarifas, ainda sem uso no fluxo atual de planejamento |
+| `configuracoes_empresa`   | Parâmetros globais únicos da aplicação: juros, multa e meta de desempenho                         |
 
 ## Cadastro de projetos por planilha
 
