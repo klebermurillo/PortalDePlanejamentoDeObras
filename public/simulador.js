@@ -49,6 +49,16 @@ function textoDisplay(value, fallback = "—") {
   return text || fallback;
 }
 
+function escaparHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}
+
 function textoBusca(value) {
   return corrigirTextoBanco(value)
     .normalize("NFD")
@@ -77,6 +87,12 @@ function toYear(value, fallback) {
 function getProjetoAnoBase(projeto) {
   const now = new Date().getFullYear();
   return toYear(projeto?.anoContratual, toYear(projeto?.anoReal, now));
+}
+
+function calcularAnoRealocacao(ano, anoBase, movimento) {
+  return movimento === "postergar"
+    ? Math.max(ano, anoBase)
+    : Math.min(ano, anoBase);
 }
 
 function preencherSelectObras() {
@@ -200,6 +216,8 @@ function selecionarProjeto(p) {
 
   document.getElementById("sim-projeto-id").value   = p.id;
   document.getElementById("sim-id").value           = "";
+  document.getElementById("btn-exportar-relatorio").disabled = false;
+  document.getElementById("sim-relatorio-status").textContent = "";
   document.getElementById("dados-atual-placeholder").hidden = true;
   document.getElementById("dados-atual-content").hidden     = false;
   document.getElementById("atual-capex").textContent         = fmtCapex(p.capexEstimado);
@@ -603,6 +621,250 @@ function renderResumoAnual(anos, data) {
   `).join("");
 }
 
+function linhasTabelaRelatorio(tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  return Array.from(tbody.rows)
+    .filter((row) => !row.querySelector(".sim-empty-row"))
+    .map((row) => Array.from(row.cells, (cell) => cell.textContent.trim()));
+}
+
+function tabelaRelatorio(headers, rows) {
+  const header = headers.map((value) => `<th>${escaparHtml(value)}</th>`).join("");
+  const body = rows.map((row) => `<tr>${row.map((value) => `<td>${escaparHtml(value)}</td>`).join("")}</tr>`).join("");
+  return `<table><thead><tr>${header}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function obterSvgRelatorio(svgId) {
+  const source = document.getElementById(svgId);
+  if (!source || !source.querySelector("path")) {
+    throw new Error("A Curva S ainda não está pronta para exportação.");
+  }
+
+  const svg = source.cloneNode(true);
+  svg.removeAttribute("id");
+  svg.removeAttribute("hidden");
+  svg.removeAttribute("style");
+  svg.setAttribute("class", "report-chart-svg");
+  return svg.outerHTML;
+}
+
+function criarHtmlRelatorioSimulador() {
+  if (!projetoAtivo) {
+    throw new Error("Selecione uma obra antes de exportar o relatório.");
+  }
+
+  const movimento = document.getElementById("sim-work-tipo").value === "adiantar" ? "Adiantar" : "Postergar";
+  const percentual = clamp(Number(document.getElementById("sim-work-percent").value || 0), 0, 100);
+  const anoBase = getProjetoAnoBase(projetoAtivo);
+  const anoInformado = toYear(document.getElementById("sim-work-ano").value, anoBase);
+  const anoRealocacao = calcularAnoRealocacao(anoInformado, anoBase, movimento.toLowerCase());
+  const capexTotal = Number(projetoAtivo.capexEstimado) || 0;
+  const capexImpactado = capexTotal * percentual / 100;
+  const anoContratualBase = toYear(projetoAtivo.anoContratual, anoBase);
+  const anoRealBase = toYear(projetoAtivo.anoReal, anoContratualBase);
+  const gapRealBase = Math.max(0, anoRealBase - anoContratualBase);
+  const anoContratualSim = toYear(document.getElementById("sim-ano-contratual").value, anoRealocacao);
+  const anoRealSim = toYear(document.getElementById("sim-ano-real").value, anoContratualSim + gapRealBase);
+  const moeda = (value) => new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    minimumFractionDigits: 2
+  }).format(value);
+  const geradoEm = new Intl.DateTimeFormat("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "short"
+  }).format(new Date());
+  const projectDetails = [
+    ["Entregável", textoDisplay(projetoAtivo.nome)],
+    ["ID do projeto", textoDisplay(projetoAtivo.id)],
+    ["Diretoria", textoDisplay(projetoAtivo.diretoria)],
+    ["Programa", textoDisplay(projetoAtivo.programa)],
+    ["Escopo", textoDisplay(projetoAtivo.escopo)],
+    ["Status", textoDisplay(projetoAtivo.status)]
+  ];
+  const projectDetailsHtml = projectDetails.map(([label, value]) => `
+    <div class="project-detail">
+      <span>${escaparHtml(label)}</span>
+      <strong>${escaparHtml(value)}</strong>
+    </div>
+  `).join("");
+  const annualRows = linhasTabelaRelatorio("sim-resumo-anual-tbody");
+  const penaltyRows = linhasTabelaRelatorio("sim-penalty-tbody");
+
+  return `<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relatório de Simulação | SIGPO</title>
+  <style>
+    @page { size: A4 landscape; margin: 14mm; }
+    :root {
+      --brand: #003865;
+      --ink: #203246;
+      --muted: #5b6b7b;
+      --line: #d9e0e5;
+      --surface: #f5f7fa;
+      --sim-chart-contract: #285bd6;
+      --sim-chart-contract-sim: #0877a6;
+      --sim-chart-real: #c94c0c;
+      --sim-chart-real-sim: #e8ad16;
+      --sim-chart-real-sim-label: #855800;
+      --sim-muted: #5b6b7b;
+      --sim-surface: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      position: relative;
+      isolation: isolate;
+      margin: 0;
+      color: var(--ink);
+      background: #fff;
+      font: 12px/1.5 Arial, sans-serif;
+    }
+    .watermark {
+      position: fixed;
+      z-index: -1;
+      top: 45%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-32deg);
+      color: rgba(0, 56, 101, 0.07);
+      font-size: 68px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 16px;
+      padding: 14px 18px;
+      color: #fff;
+      background: var(--brand);
+    }
+    header strong { display: block; font-size: 17px; }
+    header span { font-size: 11px; opacity: 0.9; }
+    header time { font-size: 10px; }
+    h1 { margin: 0 0 12px; color: var(--brand); font-size: 19px; }
+    h2 {
+      margin: 0;
+      padding: 8px 10px;
+      color: #fff;
+      background: var(--brand);
+      font-size: 13px;
+    }
+    .project-card, .report-panel, .kpi-card {
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .project-card { margin-bottom: 14px; padding: 12px; }
+    .project-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 16px; }
+    .project-detail span, .kpi-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .project-detail strong { display: block; margin-top: 2px; overflow-wrap: anywhere; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi-card { padding: 11px; text-align: center; }
+    .kpi-card strong { display: block; margin-top: 5px; color: var(--brand); font-size: 17px; }
+    .scenario-table, .report-table { width: 100%; border-collapse: collapse; }
+    table { margin-bottom: 14px; }
+    th, td { padding: 7px; border: 1px solid var(--line); text-align: left; }
+    th { color: var(--brand); background: #e9eef6; }
+    .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .report-panel { min-width: 0; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 10px 14px; padding: 8px 10px; color: var(--muted); font-size: 9px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .report-chart-svg { display: block; width: 100%; height: auto; }
+    .report-chart-svg .sim-chart-grid-y,
+    .report-chart-svg .sim-chart-grid-x { stroke: #d9e0e5; stroke-width: 1; }
+    .report-chart-svg .sim-chart-grid-x { stroke-dasharray: 4 6; }
+    .report-chart-svg .sim-chart-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .report-chart-svg .sim-chart-point { stroke: #fff; stroke-width: 1.1; }
+    .report-chart-svg .sim-chart-label { font: 700 10px Arial, sans-serif; }
+    .report-chart-svg .sim-chart-y-label,
+    .report-chart-svg .sim-chart-x-label { fill: #5b6b7b; font: 10px Arial, sans-serif; }
+    .notice { margin-top: 14px; padding: 10px; color: var(--muted); background: var(--surface); font-size: 10px; }
+    tr, .project-card, .kpi-card, .report-panel { break-inside: avoid; page-break-inside: avoid; }
+    @media print {
+      body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    }
+  </style>
+</head>
+<body>
+  <div class="watermark" aria-hidden="true">CONFIDENCIAL</div>
+  <header>
+    <div><strong>SIGPO</strong><span>SIMULADOR DE CENÁRIOS</span></div>
+    <time>Relatório gerado em ${escaparHtml(geradoEm)}</time>
+  </header>
+  <main>
+    <section class="project-card">
+      <h1>Relatório de simulação de cenário</h1>
+      <div class="project-grid">${projectDetailsHtml}</div>
+    </section>
+    <section class="kpi-grid" aria-label="Indicadores do cenário">
+      <div class="kpi-card"><span>CAPEX base</span><strong>${escaparHtml(moeda(capexTotal))}</strong></div>
+      <div class="kpi-card"><span>CAPEX simulado</span><strong>${escaparHtml(moeda(capexTotal))}</strong></div>
+      <div class="kpi-card"><span>CAPEX impactado</span><strong>${escaparHtml(moeda(capexImpactado))}</strong></div>
+      <div class="kpi-card"><span>Percentual impactado</span><strong>${escaparHtml(fmtPercent(percentual))}</strong></div>
+      <div class="kpi-card"><span>Aderência atual</span><strong>${escaparHtml(document.getElementById("kpi-aderencia-atual").textContent)}</strong></div>
+      <div class="kpi-card"><span>Aderência simulada</span><strong>${escaparHtml(document.getElementById("kpi-aderencia-sim").textContent)}</strong></div>
+      <div class="kpi-card"><span>Deslocamento de prazo</span><strong>${escaparHtml(document.getElementById("kpi-delta-prazo").textContent)}</strong></div>
+      <div class="kpi-card"><span>Movimento e ano-alvo</span><strong>${escaparHtml(`${movimento} · ${anoRealocacao}`)}</strong></div>
+    </section>
+    <section class="project-card">
+      <h2>Parâmetros do cenário</h2>
+      ${tabelaRelatorio(
+        ["Parâmetro", "Base", "Simulado"],
+        [
+          ["Movimento", "—", movimento],
+          ["Ano de realocação", String(anoBase), String(anoRealocacao)],
+          ["BL contratual", String(anoContratualBase), String(anoContratualSim)],
+          ["Real/Tendência", String(anoRealBase), String(anoRealSim)]
+        ]
+      )}
+    </section>
+    <section class="chart-grid" aria-label="Curva S do cenário">
+      <article class="report-panel">
+        <h2>Curva S percentual</h2>
+        <div class="chart-legend">
+          <span class="legend-item"><i class="legend-dot" style="background:#285bd6"></i>BL Contratual</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#0877a6"></i>BL Contratual Sim</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#c94c0c"></i>Real/Tendência</span>
+          <span class="legend-item"><i class="legend-dot" style="background:#e8ad16"></i>Real/Tendência Sim</span>
+        </div>
+        ${obterSvgRelatorio("sim-curva-percentual")}
+      </article>
+      <article class="report-panel">
+        <h2>Curva S de CAPEX</h2>
+        ${obterSvgRelatorio("sim-curva-capex")}
+      </article>
+    </section>
+    <section class="report-panel">
+      <h2>Resumo anual do CAPEX</h2>
+      ${tabelaRelatorio(
+        ["Ano", "BL Contratual", "BL Contratual Sim", "Real/Tend. Atual", "Real/Tend. Sim"],
+        annualRows
+      )}
+    </section>
+    <section class="report-panel">
+      <h2>Estimativa de multas por prazo</h2>
+      ${tabelaRelatorio(["Item", "Valor", "Observação"], penaltyRows)}
+    </section>
+    <p class="notice">
+      As curvas e os impactos financeiros são estimativas e não representam resultados validados.
+      As premissas de multa e crédito por antecipação devem ser conferidas antes de qualquer uso decisório.
+    </p>
+  </main>
+</body>
+</html>`;
+}
+
 function setCurvaTab(mode) {
   const tabPercentual = document.getElementById("tab-curva-percentual");
   const tabCapex = document.getElementById("tab-curva-capex");
@@ -634,9 +896,7 @@ function aplicarCenarioSimulacao() {
   const anoBase = getProjetoAnoBase(projeto);
   const anoInput = toYear(document.getElementById("sim-work-ano").value, anoBase);
 
-  const anoRealocacao = movimento === "postergar"
-    ? Math.max(anoInput, anoBase)
-    : Math.min(anoInput, anoBase);
+  const anoRealocacao = calcularAnoRealocacao(anoInput, anoBase, movimento);
 
   const capexTotal = Number(projeto.capexEstimado ?? 0);
   const capexImpactado = capexTotal * (percentual / 100);
@@ -908,6 +1168,52 @@ document.getElementById("btn-toggle-resumo-anual").addEventListener("click", () 
   const hidden = wrap.hasAttribute("hidden");
   wrap.toggleAttribute("hidden");
   document.getElementById("btn-toggle-resumo-anual").textContent = hidden ? "Ocultar resumo anual" : "Ver resumo anual";
+});
+document.getElementById("btn-exportar-relatorio").addEventListener("click", async () => {
+  const button = document.getElementById("btn-exportar-relatorio");
+  const status = document.getElementById("sim-relatorio-status");
+  if (!projetoAtivo) {
+    status.textContent = "Selecione uma obra antes de exportar o relatório.";
+    status.dataset.state = "error";
+    return;
+  }
+
+  button.disabled = true;
+  status.textContent = "Gerando relatório PDF...";
+  status.dataset.state = "loading";
+
+  try {
+    aplicarCenarioSimulacao();
+    const response = await fetch("/api/relatorios/gerar", {
+      method: "POST",
+      headers: authHeaders(true),
+      body: JSON.stringify({
+        html: criarHtmlRelatorioSimulador(),
+        fileName: `relatorio_simulador_${projetoAtivo.id}.pdf`
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "Não foi possível gerar o relatório.");
+
+    const downloadResponse = await fetch(result.downloadPath, { headers: authHeaders() });
+    if (!downloadResponse.ok) throw new Error("O relatório foi gerado, mas não foi possível baixá-lo.");
+
+    const objectUrl = URL.createObjectURL(await downloadResponse.blob());
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = result.fileName || "relatorio_simulador.pdf";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    status.textContent = "Relatório PDF baixado.";
+    status.dataset.state = "success";
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : "Não foi possível gerar o relatório.";
+    status.dataset.state = "error";
+  } finally {
+    button.disabled = false;
+  }
 });
 document.getElementById("tab-curva-percentual").addEventListener("click", () => setCurvaTab("percentual"));
 document.getElementById("tab-curva-capex").addEventListener("click", () => setCurvaTab("capex"));

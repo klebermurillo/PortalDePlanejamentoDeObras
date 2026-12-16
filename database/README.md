@@ -111,7 +111,7 @@ As colunas `usuario` das simulações e dos registros operacionais armazenam o i
 | `simulacoes`              | Cenários hipotéticos criados pelo usuário a partir de um projeto, sem alterar a base oficial      |
 | `simulacoes_historico`    | Estrutura prevista para histórico de ações; não é alimentada pelos serviços atuais               |
 | `simulador_registros`     | Registros operacionais do simulador, cadastrados manualmente ou importados via Excel              |
-| `tarifador_registros`     | Modelo futuro (protótipo): base para o módulo de precificação/tarifas, ainda sem uso no fluxo atual de planejamento |
+| `tarifador_registros`     | Estrutura preliminar do protótipo; não contém a composição de custos por atividade prevista para o Tarifador e ainda não é usada no fluxo atual |
 | `configuracoes_empresa`   | Parâmetros globais únicos da aplicação: juros, multa e meta de desempenho                         |
 | `outorga_carteira`        | Base mensal única da carteira, importada por administrador, e indicador de ativação              |
 

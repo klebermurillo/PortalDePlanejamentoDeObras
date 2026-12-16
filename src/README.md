@@ -29,6 +29,8 @@ O backend é uma API Express escrita em TypeScript.
 - `configuracaoService.ts`: parâmetros globais da empresa.
 - `outorgaService.ts`: importação da base mensal da carteira e cálculo de outorga e VPL.
 
+O simulador monta o HTML do relatório no navegador e usa `POST /api/relatorios/gerar` para convertê-lo em PDF. O arquivo fica disponível temporariamente por `GET /api/relatorios/:id`, respeitando o prazo configurado em `REPORT_TTL_SECONDS`.
+
 ## Execução
 
 ```bash

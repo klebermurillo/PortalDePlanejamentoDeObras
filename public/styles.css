@@ -923,8 +923,8 @@ tr th {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  color: #f3f0e8;
-  background: #102331;
+  color: var(--ink);
+  background: var(--bg);
 }
 
 .unavailable-header,
@@ -959,13 +959,13 @@ tr th {
 .unavailable-wordmark strong {
   display: block;
   margin-top: 3px;
-  color: #b5c7cc;
+  color: var(--muted);
   font-size: 0.68rem;
   font-weight: 500;
 }
 
 .unavailable-page .theme-toggle {
-  color: #f3f0e8;
+  color: var(--ink);
   background: transparent;
   box-shadow: none;
 }
@@ -1003,7 +1003,7 @@ tr th {
 
 .unavailable-eyebrow {
   margin: 0 0 18px;
-  color: #f7a56b;
+  color: var(--brand);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -1016,14 +1016,14 @@ tr th {
 }
 
 .unavailable-content h1 em {
-  color: #f7a56b;
+  color: var(--brand);
   font-style: normal;
 }
 
 .unavailable-content > p:last-of-type {
   max-width: 540px;
   margin: 28px 0 0;
-  color: #b5c7cc;
+  color: var(--muted);
   font-size: 1.05rem;
   line-height: 1.65;
 }
@@ -1060,8 +1060,8 @@ tr th {
   justify-content: space-between;
   gap: 16px;
   padding-block: 20px;
-  border-top: 1px solid rgba(243, 240, 232, 0.16);
-  color: #9aadb3;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
   font-size: 0.72rem;
 }
 

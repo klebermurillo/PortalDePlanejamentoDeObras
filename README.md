@@ -2,7 +2,7 @@
 
 Plataforma web de apoio à tomada de decisão em projetos de infraestrutura, integrando planejamento, custos, cronogramas, curvas estimadas e simulação de cenários. O backend em Node.js/TypeScript substitui parte das rotinas antes executadas por PowerApps/Power Automate.
 
-> O módulo de tarifas (precificação, outorga e multas) é mantido apenas como modelo/protótipo para uma fase futura; o foco atual do sistema é o planejamento de obras.
+> O Tarifador é um módulo futuro para composição de custos e precificação por atividade, baseado na planilha de referência. Ele ainda não está ativo; a outorga mensal da carteira disponível no simulador é um fluxo separado.
 
 ## 🎯 Objetivos
 
@@ -121,6 +121,7 @@ O schema, o modelo de entidade-relacionamento (MER) e a descrição de cada tabe
 - Cadastro individual e edição de projetos, com importação em lote pela planilha XLSX padrão disponível na área administrativa
 - Curva S gerada no navegador, com comparativo entre cenários em percentual e CAPEX, e indicadores de aderência
 - Simulação de prazo, percentual impactado e valores financeiros, além do cadastro de simulações vinculadas a projetos
+- Exportação de relatório PDF da simulação, com dados do projeto, indicadores, Curva S, resumo anual e estimativas de multas por prazo
 - Importação Excel e tabela própria para conferência dos registros importados
 - Importação administrativa e simulação mensal opcional de outorga da carteira
 - Temas claro e escuro, com preferência salva no navegador
@@ -129,7 +130,9 @@ As curvas e os impactos financeiros são estimativas, não resultados financeiro
 
 ### Módulo futuro: Tarifador
 
-O tarifador está temporariamente desativado e apresenta uma página de indisponibilidade. A futura reativação dependerá da implementação das regras de negócio, API e persistência.
+O Tarifador está temporariamente desativado e apresenta uma página de indisponibilidade. A referência funcional é uma planilha de custos por atividade: o objetivo é calcular custo unitário e tempo de execução a partir dos recursos utilizados, detalhando componentes como mão de obra, EPI/EPC, materiais, ferramentas, veículos, administração e impostos. O relatório previsto deve mostrar o resumo da atividade, a composição e participação dos custos e os recursos e tempos considerados.
+
+Esse modelo ainda precisa ser implementado e validado no portal. A tabela `TARIFADOR_REGISTROS` é apenas uma estrutura preliminar e não representa a composição detalhada da planilha. O relatório do Tarifador também permanece futuro.
 
 ## 💾 Persistência
 
