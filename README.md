@@ -1,4 +1,4 @@
-# 🏗️ SIGPO — Sistema Integrado de Gestão e Planejamento de Obras
+# 🏗️ SIGPO | Sistema Integrado de Gestão e Planejamento de Obras
 
 Plataforma web de apoio à tomada de decisão em projetos de infraestrutura, integrando planejamento, custos, cronogramas, curvas estimadas e simulação de cenários. O backend em Node.js/TypeScript substitui parte das rotinas antes executadas por PowerApps/Power Automate.
 
